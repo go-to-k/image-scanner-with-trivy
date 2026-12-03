@@ -66,7 +66,7 @@ importers:
         specifier: ^1.143.0
         version: 1.143.0
       jsii-docgen:
-        specifier: ^10.13.6
+        specifier: ^10.5.0
         version: 10.13.6(jsii-rosetta@5.9.30)
       jsii-pacmak:
         specifier: ^1.143.0
