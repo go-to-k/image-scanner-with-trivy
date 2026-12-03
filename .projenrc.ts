@@ -1,4 +1,5 @@
 import { awscdk } from 'projen';
+import { PullRequestLintTrigger } from 'projen/lib/github';
 import { NodePackageManager, TrailingComma, Transform } from 'projen/lib/javascript';
 const project = new awscdk.AwsCdkConstructLibrary({
   author: 'go-to-k',
@@ -67,13 +68,17 @@ const project = new awscdk.AwsCdkConstructLibrary({
   ],
   githubOptions: {
     pullRequestLintOptions: {
+      // pull_request_target is restricted on public repos by default; the lint needs no write token
+      trigger: PullRequestLintTrigger.PULL_REQUEST,
       semanticTitleOptions: {
         types: ['feat', 'fix', 'chore', 'docs', 'test', 'refactor', 'ci'],
       },
     },
   },
   tsconfigDev: {
-    compilerOptions: {},
+    // tests (incl. assets/lambda, whose package.json is "type": "module") run as CommonJS under
+    // ts-jest / ts-node, as with the former tsconfig.dev.json; jsii keeps node16 for src
+    compilerOptions: { module: 'CommonJS' },
     exclude: ['test/integ.*.snapshot', 'test/cdk-integ.*.snapshot'],
   },
   devDeps: [
@@ -89,17 +94,24 @@ const project = new awscdk.AwsCdkConstructLibrary({
   // packageName: undefined,  /* The "name" in package.json. */
 });
 project.setScript('cdk', 'cdk');
-project.setScript('build', 'tsc -p tsconfig.dev.json && npx projen build');
-project.setScript('test', 'tsc -p tsconfig.dev.json && npx projen test');
-project.setScript('test:watch', 'tsc -p tsconfig.dev.json && npx projen test:watch');
-project.setScript(
-  'integ',
-  'tsc -p tsconfig.dev.json && cd assets/lambda && pnpm install --frozen-lockfile && pnpm build && cd - && integ-runner',
-);
-project.setScript('integ:update', 'pnpm integ --update-on-failed');
+// Integ tests run from TypeScript (ts-node) via `--language typescript`, so nothing emits
+// integ.*.js and the committed snapshots are integ.*.ts.snapshot.
+const integLambda = project.addTask('integ:lambda', {
+  description: 'Build the Lambda bundle used by the integ tests',
+  cwd: 'assets/lambda',
+  exec: 'pnpm install --frozen-lockfile && pnpm build',
+});
+const integ = project.addTask('integ', { description: 'Run integ snapshot tests' });
+integ.spawn(integLambda);
+integ.exec('integ-runner --language typescript', { receiveArgs: true });
+const integUpdate = project.addTask('integ:update', {
+  description: 'Run integ tests and deploy on snapshot failure',
+});
+integUpdate.spawn(integLambda);
+integUpdate.exec('integ-runner --language typescript --update-on-failed', { receiveArgs: true });
 project.projectBuild.compileTask.prependExec('pnpm install --frozen-lockfile && pnpm build', {
   cwd: 'assets/lambda',
 });
-project.projectBuild.testTask.exec('pnpm integ');
+project.projectBuild.testTask.spawn(integ);
 
 project.synth();
