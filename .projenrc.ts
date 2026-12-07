@@ -1,5 +1,5 @@
 import { awscdk } from 'projen';
-import { PullRequestLintTrigger } from 'projen/lib/github';
+import { GithubCredentials, PullRequestLintTrigger } from 'projen/lib/github';
 import { NodePackageManager, TrailingComma, Transform } from 'projen/lib/javascript';
 const project = new awscdk.AwsCdkConstructLibrary({
   author: 'go-to-k',
@@ -7,6 +7,7 @@ const project = new awscdk.AwsCdkConstructLibrary({
   majorVersion: 2,
   cdkVersion: '2.178.1',
   defaultReleaseBranch: 'main',
+  projenCredentials: GithubCredentials.fromApp(),
   jsiiVersion: '~5.9.0',
   name: 'image-scanner-with-trivy',
   projenrcTs: true,
