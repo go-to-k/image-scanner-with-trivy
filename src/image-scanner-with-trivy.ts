@@ -342,8 +342,7 @@ export class ImageScannerWithTrivy extends Construct {
     props: ImageScannerWithTrivyProps,
   ): void {
     const existing = Stack.of(this).node.tryFindChild(logGroupConstructName) as
-      | LogGroup
-      | undefined;
+      LogGroup | undefined;
     if (!existing) return;
 
     const cfnLogGroup = existing.node.defaultChild as CfnLogGroup;
@@ -374,8 +373,7 @@ export class ImageScannerWithTrivy extends Construct {
     props: ImageScannerWithTrivyProps,
   ): LogGroup {
     const existing = Stack.of(this).node.tryFindChild(logGroupConstructName) as
-      | LogGroup
-      | undefined;
+      LogGroup | undefined;
     if (existing) {
       return existing;
     }
